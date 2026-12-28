@@ -49,6 +49,7 @@ nav button b{display:block;font-size:14px;margin-bottom:2px}
 .small{font-size:12px;color:#7f93b8;line-height:1.5}
 .tag{display:inline-block;font-size:11px;padding:1px 6px;border-radius:6px;background:#1e293b;color:#93c5fd;margin-right:4px}
 .examBar{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#7f93b8;margin-bottom:8px}
+.back{font-size:13px;color:#8fd3ff;background:none;border:0;padding:4px 0;margin-bottom:6px}
 @media(max-width:360px){.opts{grid-template-columns:1fr}}
 </style>
 </head>
@@ -83,7 +84,6 @@ const REL={
  '相刑':[['寅','巳','申'],['丑','戌','未'],['子','卯']],
  '自刑':[['辰','辰'],['午','午'],['酉','酉'],['亥','亥']]
 };
-
 function tenGod(day,t){
   const a=TG[day],b=TG[t];
   if(a.w===b.w)return a.y===b.y?'比肩':'劫财';
@@ -99,204 +99,422 @@ function sample(a,n){const b=[...a];shuffle(b);return b.slice(0,n)}
 function C(kid,id,q,ans,opts,ex){return{id:kid+':c:'+id,type:'choice',kid,q,ans,options:opts,explain:ex}}
 function J(kid,id,q,isT,cor,corOpts,ex){return{id:kid+':j:'+id,type:'judge',kid,q,isTrue:isT,correction:cor,correctionOptions:corOpts,explain:ex}}
 
-/* ================= 知识点定义 ================= */
+/* ================= 知识点 ================= */
 const K=[
-{id:'tg_yinyang',cat:'1.1',title:'天干阴阳',
- teach:{c:'甲丙戊庚壬为阳，乙丁己辛癸为阴。',m:'口诀：甲丙戊庚壬，阳刚；乙丁己辛癸，阴柔。',d:'十天干顺序：甲乙丙丁戊己庚辛壬癸。奇数位（1、3、5、7、9）是阳干，偶数位（2、4、6、8、10）是阴干。阳干主外放、主动、刚；阴干主内敛、被动、柔。',w:'甲是阳不是阴，乙是阴不是阳。天干阴阳和地支阴阳是两套体系，别混。'},
- build(){const qs=[];for(const g of Object.keys(TG)){qs.push(C('tg_yinyang',g,`「${g}」的阴阳属性是？`,TG[g].y,['阳','阴'],`${g}为${TG[g].y}干。甲丙戊庚壬阳，乙丁己辛癸阴。`));}
-  qs.push(J('tg_yinyang','j1','甲是阴木。',false,'甲是阳木，乙才是阴木。',['甲是阳木，乙才是阴木','甲是阴木，乙是阳木','甲属火，乙属木','甲属金，乙属水'],'甲为阳干属木，乙为阴干属木。'));
-  qs.push(J('tg_yinyang','j2','乙是阴木。',true,null,null,'乙为阴干属木。'));
-  qs.push(J('tg_yinyang','j3','丙是阴火。',false,'丙是阳火，丁才是阴火。',['丙是阳火，丁才是阴火','丙是阴火，丁是阳火','丙属木，丁属火','丙属土，丁属金'],'丙为阳干属火。'));
-  qs.push(J('tg_yinyang','j4','庚是阴金。',false,'庚是阳金，辛才是阴金。',['庚是阳金，辛才是阴金','庚是阴金，辛是阳金','庚属木，辛属火','庚属水，辛属土'],'庚为阳干属金。'));
-  qs.push(J('tg_yinyang','j5','壬是阳水。',true,null,null,'壬为阳干属水。'));
-  return qs;}},
-
-{id:'tg_wuxing',cat:'1.1',title:'天干五行',
- teach:{c:'甲乙木、丙丁火、戊己土、庚辛金、壬癸水。',m:'口诀：甲乙东方木，丙丁南方火，戊己中央土，庚辛西方金，壬癸北方水。',d:'每两个天干一组，按相生顺序排列：木→火→土→金→水→木。看到天干先定五行，再定阴阳。',w:'戊己是土不是金；庚辛是金不是水。'},
- build(){const qs=[];const W=['木','火','土','金','水'];for(const g of Object.keys(TG)){qs.push(C('tg_wuxing',g,`「${g}」的五行是？`,TG[g].w,W,`${g}属${TG[g].w}。甲乙木、丙丁火、戊己土、庚辛金、壬癸水。`));}
-  qs.push(J('tg_wuxing','j1','戊属金。',false,'戊属土，己也属土。',['戊属土，己也属土','戊属金，己属水','戊属木，己属火','戊属水，己属金'],'戊己都属土。'));
-  qs.push(J('tg_wuxing','j2','庚属金。',true,null,null,'庚辛都属金。'));
-  qs.push(J('tg_wuxing','j3','壬属木。',false,'壬属水，癸也属水。',['壬属水，癸也属水','壬属木，癸属火','壬属金，癸属土','壬属火，癸属木'],'壬癸都属水。'));
-  qs.push(J('tg_wuxing','j4','丁属火。',true,null,null,'丙丁都属火。'));
-  return qs;}},
-
-{id:'dz_yinyang',cat:'1.1',title:'地支阴阳',
- teach:{c:'子寅辰午申戌为阳，丑卯巳未酉亥为阴。',m:'口诀：子寅辰午申戌阳，丑卯巳未酉亥阴。',d:'地支顺序：子丑寅卯辰巳午未申酉戌亥。奇数位（1、3、5、7、9、11）为阳支，偶数位为阴支。',w:'子为阳支，不是阴支。子中藏癸（阴干），但子本身是阳支，藏干阴阳和地支阴阳是两回事。'},
- build(){const qs=[];for(const z of Object.keys(DZ)){qs.push(C('dz_yinyang',z,`「${z}」的阴阳属性是？`,DZ[z].y,['阳','阴'],`${z}为${DZ[z].y}支。子寅辰午申戌阳，丑卯巳未酉亥阴。`));}
-  qs.push(J('dz_yinyang','j1','子是阴支。',false,'子是阳支，丑才是阴支。',['子是阳支，丑才是阴支','子是阴支，丑是阳支','子和丑都是阳支','子和丑都是阴支'],'子为阳支，丑为阴支。'));
-  qs.push(J('dz_yinyang','j2','午是阳支。',true,null,null,'午为阳支。'));
-  qs.push(J('dz_yinyang','j3','卯是阳支。',false,'卯是阴支，寅才是阳支。',['卯是阴支，寅才是阳支','卯是阳支，寅是阴支','卯和寅都是阳支','卯和寅都是阴支'],'卯为阴支，寅为阳支。'));
-  qs.push(J('dz_yinyang','j4','亥是阴支。',true,null,null,'亥为阴支。'));
-  return qs;}},
-
-{id:'dz_wuxing',cat:'1.1',title:'地支五行',
- teach:{c:'子水、丑土、寅木、卯木、辰土、巳火、午火、未土、申金、酉金、戌土、亥水。',m:'口诀：子水丑土寅卯木，辰土巳火午火土，未土申金酉金土，戌土亥水。',d:'四正方：子北水、卯东木、午南火、酉西金。四库土：辰戌丑未。四生方：寅申巳亥（寅木、申金、巳火、亥水）。',w:'辰戌丑未都属土，不是别的。午属火不是土，未才属土。'},
- build(){const qs=[];const W=['木','火','土','金','水'];for(const z of Object.keys(DZ)){qs.push(C('dz_wuxing',z,`「${z}」的五行是？`,DZ[z].w,W,`${z}属${DZ[z].w}。`));}
-  qs.push(J('dz_wuxing','j1','辰属土。',true,null,null,'辰戌丑未都属土。'));
-  qs.push(J('dz_wuxing','j2','午属土。',false,'午属火，未才属土。',['午属火，未才属土','午属土，未属火','午和未都属火','午和未都属土'],'午为火，未为土。'));
-  qs.push(J('dz_wuxing','j3','申属金。',true,null,null,'申酉都属金。'));
-  qs.push(J('dz_wuxing','j4','亥属火。',false,'亥属水，巳才属火。',['亥属水，巳才属火','亥属火，巳属水','亥和巳都属水','亥和巳都属火'],'亥为水，巳为火。'));
-  return qs;}},
-
-{id:'dz_shengxiao',cat:'1.1',title:'地支配生肖',
- teach:{c:'子鼠、丑牛、寅虎、卯兔、辰龙、巳蛇、午马、未羊、申猴、酉鸡、戌狗、亥猪。',m:'口诀：子鼠丑牛寅虎卯兔，辰龙巳蛇午马未羊，申猴酉鸡戌狗亥猪。',d:'按地支顺序背生肖，正反都要熟：看到地支说生肖，看到生肖说地支。',w:'辰是龙不是蛇，巳是蛇不是龙。'},
- build(){const qs=[];for(const z of Object.keys(DZ)){qs.push(C('dz_shengxiao',z,`「${z}」对应的生肖是？`,DZ[z].z,Object.values(DZ).map(v=>v.z),`${z}对应${DZ[z].z}。`));
-  qs.push(C('dz_shengxiao','rev'+DZ[z].z,`生肖「${DZ[z].z}」对应的地支是？`,z,Object.keys(DZ),`${DZ[z].z}对应${z}。`));}
-  qs.push(J('dz_shengxiao','j1','辰对应蛇。',false,'辰对应龙，巳才对应蛇。',['辰对应龙，巳才对应蛇','辰对应蛇，巳对应龙','辰和巳都对应龙','辰和巳都对应蛇'],'辰龙巳蛇。'));
-  qs.push(J('dz_shengxiao','j2','午对应马。',true,null,null,'午马。'));
-  qs.push(J('dz_shengxiao','j3','酉对应鸡。',true,null,null,'酉鸡。'));
-  qs.push(J('dz_shengxiao','j4','亥对应狗。',false,'亥对应猪，戌才对应狗。',['亥对应猪，戌才对应狗','亥对应狗，戌对应猪','亥和戌都对应猪','亥和戌都对应狗'],'亥猪戌狗。'));
-  return qs;}},
-
-{id:'dz_shichen',cat:'1.1',title:'地支配时辰',
- teach:{c:'子时23-1，丑时1-3，寅时3-5，卯时5-7，辰时7-9，巳时9-11，午时11-13，未时13-15，申时15-17，酉时17-19，戌时19-21，亥时21-23。',m:'口诀：子时跨午夜，每个时辰两小时，依次23、1、3、5、7、9、11、13、15、17、19、21点起。',d:'子时是23点到次日1点，跨午夜。其余每两小时一个时辰，按地支顺序顺排。',w:'子时是23-1点，不是0-2点。'},
- build(){const qs=[];for(const z of Object.keys(DZ)){qs.push(C('dz_shichen',z,`「${z}」对应的时辰区间是？`,DZ[z].h,Object.values(DZ).map(v=>v.h),`${z}时：${DZ[z].h}点。`));
-  qs.push(C('dz_shichen','rev'+DZ[z].h,`时辰「${DZ[z].h}点」对应的地支是？`,z,Object.keys(DZ),`${DZ[z].h}点为${z}时。`));}
-  qs.push(J('dz_shichen','j1','子时是0-2点。',false,'子时是23-1点，跨午夜。',['子时是23-1点，跨午夜','子时是0-2点','子时是22-24点','子时是1-3点'],'子时23-1点。'));
-  qs.push(J('dz_shichen','j2','午时是11-13点。',true,null,null,'午时11-13点。'));
-  qs.push(J('dz_shichen','j3','卯时是5-7点。',true,null,null,'卯时5-7点。'));
-  qs.push(J('dz_shichen','j4','亥时是19-21点。',false,'亥时是21-23点，戌时才19-21点。',['亥时是21-23点，戌时才19-21点','亥时是19-21点，戌时21-23点','亥时和戌时都是19-21点','亥时和戌时都是21-23点'],'亥时21-23，戌时19-21。'));
-  return qs;}},
-
-{id:'dz_fangwei',cat:'1.1',title:'地支方位与季节',
- teach:{c:'方位：子北、丑寅东北、卯东、辰巳东南、午南、未申西南、酉西、戌亥西北。季节：寅卯辰春、巳午未夏、申酉戌秋、亥子丑冬。',m:'口诀：寅卯辰春东方木，巳午未夏南方火，申酉戌秋西方金，亥子丑冬北方水。',d:'季节按三会局分组，每组三个连续地支。方位按顺时针：北→东北→东→东南→南→西南→西→西北。',w:'辰是春不是夏，未是夏不是秋。寅卯辰是春，不是寅卯辰巳。'},
- build(){const qs=[];const D=['北','东北','东','东南','南','西南','西','西北'];const S=['春','夏','秋','冬'];
-  for(const z of Object.keys(DZ)){qs.push(C('dz_fangwei','d'+z,`「${z}」的方位是？`,DZ[z].d,D,`${z}：方位${DZ[z].d}，季节${DZ[z].s}。`));
-   qs.push(C('dz_fangwei','s'+z,`「${z}」的季节是？`,DZ[z].s,S,`${z}属${DZ[z].s}季。寅卯辰春、巳午未夏、申酉戌秋、亥子丑冬。`));}
-  qs.push(J('dz_fangwei','j1','辰属夏季。',false,'辰属春季，寅卯辰为春。',['辰属春季，寅卯辰为春','辰属夏季，巳午未为夏','辰属秋季，申酉戌为秋','辰属冬季，亥子丑为冬'],'寅卯辰春。'));
-  qs.push(J('dz_fangwei','j2','午的方位是南。',true,null,null,'午为南。'));
-  qs.push(J('dz_fangwei','j3','寅卯辰属春。',true,null,null,'寅卯辰春。'));
-  qs.push(J('dz_fangwei','j4','亥子丑属秋。',false,'亥子丑属冬，申酉戌才属秋。',['亥子丑属冬，申酉戌才属秋','亥子丑属秋，申酉戌属冬','亥子丑和申酉戌都属秋','亥子丑和申酉戌都属冬'],'亥子丑冬，申酉戌秋。'));
-  return qs;}},
-
-{id:'ganzhi_tiyong',cat:'1.1',title:'干支体用区分',
- teach:{c:'天干主外显、主动、表象；地支主根基、主静、实质。',m:'记忆：天干像树冠，地支像树根。天干是"表现出来的"，地支是"底下的根基"。',d:'看外在表现看天干，看根基厚薄看地支。天干透出的十神是显性的，地支藏干是隐性的。体用不是谁重要谁不重要，是两层信息要合看。',w:'不是天干重要地支不重要，也不是地支重要天干不重要。两者是体用关系，要合看。'},
- build(){const qs=[];
-  qs.push(C('ganzhi_tiyong','c1','天干主要代表什么？','外显、主动、表象',['外显、主动、表象','根基、主静、实质','藏干、隐性信息','地支的补充'],'天干主外显、主动、表象；地支主根基、主静、实质。'));
-  qs.push(C('ganzhi_tiyong','c2','地支主要代表什么？','根基、主静、实质',['外显、主动、表象','根基、主静、实质','天干的补充','只代表时间'],'地支主根基、主静、实质。'));
-  qs.push(C('ganzhi_tiyong','c3','天干透出的十神属于哪一层？','显性',['显性','隐性','两者都是','两者都不是'],'天干透出为显性，地支藏干为隐性。'));
-  qs.push(C('ganzhi_tiyong','c4','地支藏干的十神属于哪一层？','隐性',['显性','隐性','两者都是','两者都不是'],'地支藏干为隐性信息。'));
-  qs.push(J('ganzhi_tiyong','j1','天干比地支更重要。',false,'体用是两层信息，要合看，不分谁更重要。',['体用是两层信息，要合看，不分谁更重要','天干确实比地支重要','地支确实比天干重要','天干地支只看一个就行'],'体用合看。'));
-  qs.push(J('ganzhi_tiyong','j2','天干主外显，地支主根基。',true,null,null,'天干外显，地支根基。'));
-  qs.push(J('ganzhi_tiyong','j3','看一个人的外在表现主要看地支。',false,'外在表现主要看天干，根基厚薄看地支。',['外在表现主要看天干，根基厚薄看地支','外在表现主要看地支，根基看天干','外在表现和根基都只看天干','外在表现和根基都只看地支'],'天干外显，地支根基。'));
-  return qs;}},
-
-{id:'canggan_benqi',cat:'1.2',title:'藏干本气',
- teach:{c:'子癸、丑己、寅甲、卯乙、辰戊、巳丙、午丁、未己、申庚、酉辛、戌戊、亥壬。',m:'口诀：子癸丑己寅甲卯乙，辰戊巳丙午丁未己，申庚酉辛戌戊亥壬。',d:'本气是该地支的主气，通常与地支五行同。四正（子卯午酉）本气单一，四库（辰戌丑未）和四生（寅申巳亥）藏干多。',w:'午本气是丁不是丙，巳本气是丙不是丁。子本气是癸不是壬。'},
- build(){const qs=[];const ALL=Object.keys(TG);for(const z of Object.keys(HIDDEN)){qs.push(C('canggan_benqi',z,`「${z}」的本气藏干是？`,HIDDEN[z][0],ALL,`${z}藏干：${HIDDEN[z].join('、')}；本气${HIDDEN[z][0]}。`));}
-  qs.push(J('canggan_benqi','j1','午的本气是丙。',false,'午的本气是丁，巳的本气才是丙。',['午的本气是丁，巳的本气才是丙','午的本气是丙，巳的本气是丁','午和巳的本气都是丙','午和巳的本气都是丁'],'午本气丁，巳本气丙。'));
-  qs.push(J('canggan_benqi','j2','子的本气是癸。',true,null,null,'子藏癸。'));
-  qs.push(J('canggan_benqi','j3','寅的本气是甲。',true,null,null,'寅藏甲丙戊，本气甲。'));
-  qs.push(J('canggan_benqi','j4','酉的本气是庚。',false,'酉的本气是辛，申的本气才是庚。',['酉的本气是辛，申的本气才是庚','酉的本气是庚，申的本气是辛','酉和申的本气都是庚','酉和申的本气都是辛'],'酉本气辛，申本气庚。'));
-  return qs;}},
-
-{id:'canggan_zhongyu',cat:'1.2',title:'藏干中气余气',
- teach:{c:'丑藏己癸辛、寅藏甲丙戊、辰藏戊乙癸、巳藏丙戊庚、午藏丁己、未藏己丁乙、申藏庚壬戊、戌藏戊辛丁、亥藏壬甲。',m:'口诀：寅申巳亥藏三干，辰戌丑未藏三干，子卯酉藏一干，午藏两干。',d:'中气是第二个藏干，余气是第三个。四正（子卯酉）只藏本气，午藏本气+中气。四生和四库藏三干。',w:'午藏丁己两干，不是三干。子只藏癸一干。'},
- build(){const qs=[];const ALL=Object.keys(TG);
-  for(const z of Object.keys(HIDDEN)){if(HIDDEN[z].length>1){qs.push(C('canggan_zhongyu','m'+z,`「${z}」的中气藏干是？`,HIDDEN[z][1],ALL,`${z}藏干：${HIDDEN[z].join('、')}。`));}}
-  for(const z of Object.keys(HIDDEN)){const s=HIDDEN[z].join('、');qs.push(C('canggan_zhongyu','a'+z,`「${z}」的全部藏干是？`,s,Object.values(HIDDEN).map(h=>h.join('、')),`${z}藏干：${s}。`));}
-  qs.push(J('canggan_zhongyu','j1','午藏三干。',false,'午藏丁、己两干，不是三干。',['午藏丁、己两干，不是三干','午藏三干','午只藏丁一干','午只藏己一干'],'午藏丁己。'));
-  qs.push(J('canggan_zhongyu','j2','子只藏癸一干。',true,null,null,'子藏癸。'));
-  qs.push(J('canggan_zhongyu','j3','寅藏甲、丙、戊三干。',true,null,null,'寅藏甲丙戊。'));
-  qs.push(J('canggan_zhongyu','j4','辰藏戊、乙两干。',false,'辰藏戊、乙、癸三干。',['辰藏戊、乙、癸三干','辰藏戊、乙两干','辰只藏戊一干','辰藏戊、癸两干'],'辰藏戊乙癸。'));
-  return qs;}},
-
-{id:'shishen_rule',cat:'1.2',title:'十神五类关系',
- teach:{c:'同我比劫、我生食伤、生我印、克我官杀、我克财。',m:'口诀：同我比劫，我生食伤，生我印星，克我官杀，我克财星。',d:'以日干为"我"。比劫=兄弟朋友同辈；食伤=才华表达子女；财=财富父亲男命妻；官杀=事业压力女命夫；印=庇护学习母亲。',w:'克我的是官杀，不是我克；我克的是财。生我的是印，我生的是食伤。方向别反。'},
- build(){const qs=[];
-  qs.push(C('shishen_rule','c1','同我者是什么？','比劫',['比劫','食伤','财','官杀'],'同我者比劫。'));
-  qs.push(C('shishen_rule','c2','我生者是什么？','食伤',['比劫','食伤','财','官杀'],'我生者食伤。'));
-  qs.push(C('shishen_rule','c3','生我者是什么？','印',['比劫','食伤','印','官杀'],'生我者印。'));
-  qs.push(C('shishen_rule','c4','克我者是什么？','官杀',['比劫','食伤','财','官杀'],'克我者官杀。'));
-  qs.push(C('shishen_rule','c5','我克者是什么？','财',['比劫','食伤','财','印'],'我克者财。'));
-  qs.push(J('shishen_rule','j1','克我者是财。',false,'克我者是官杀，我克者才是财。',['克我者是官杀，我克者才是财','克我者是财，我克者是官杀','克我者和财是一回事','我克者是官杀'],'克我官杀，我克财。'));
-  qs.push(J('shishen_rule','j2','生我者是印。',true,null,null,'生我者印。'));
-  qs.push(J('shishen_rule','j3','我生者是印。',false,'我生者是食伤，生我者才是印。',['我生者是食伤，生我者才是印','我生者是印，生我者是食伤','我生者和印是一回事','生我者是食伤'],'我生食伤，生我印。'));
-  return qs;}},
-
-{id:'shishen_yinyang',cat:'1.2',title:'十神阴阳细分',
- teach:{c:'同阴阳为偏（食神、偏财、七杀、偏印），异阴阳为正（伤官、正财、正官、正印）；比劫特殊：同阴阳比肩，异阴阳劫财。',m:'口诀：同阴阳偏，异阴阳正；比劫另算，同比劫异。',d:'五类关系定好后，再看日干与目标干的阴阳同异。同阴阳：食神、偏财、七杀、偏印；异阴阳：伤官、正财、正官、正印。同我者：同阴阳比肩，异阴阳劫财。',w:'七杀是克我同阴阳，正官是克我异阴阳。别把七杀记成异阴阳。'},
- build(){const qs=[];
-  qs.push(C('shishen_yinyang','c1','我生同阴阳是什么？','食神',['食神','伤官','偏财','正财'],'我生同阴阳食神，异阴阳伤官。'));
-  qs.push(C('shishen_yinyang','c2','我生异阴阳是什么？','伤官',['食神','伤官','偏财','正财'],'我生异阴阳伤官。'));
-  qs.push(C('shishen_yinyang','c3','克我同阴阳是什么？','七杀',['七杀','正官','偏印','正印'],'克我同阴阳七杀，异阴阳正官。'));
-  qs.push(C('shishen_yinyang','c4','克我异阴阳是什么？','正官',['七杀','正官','偏印','正印'],'克我异阴阳正官。'));
-  qs.push(C('shishen_yinyang','c5','生我同阴阳是什么？','偏印',['偏印','正印','食神','伤官'],'生我同阴阳偏印，异阴阳正印。'));
-  qs.push(C('shishen_yinyang','c6','我克同阴阳是什么？','偏财',['偏财','正财','七杀','正官'],'我克同阴阳偏财，异阴阳正财。'));
-  qs.push(C('shishen_yinyang','c7','同我同阴阳是什么？','比肩',['比肩','劫财','食神','伤官'],'同我同阴阳比肩，异阴阳劫财。'));
-  qs.push(J('shishen_yinyang','j1','七杀是克我异阴阳。',false,'七杀是克我同阴阳，正官才是克我异阴阳。',['七杀是克我同阴阳，正官才是克我异阴阳','七杀是克我异阴阳，正官是同阴阳','七杀和正官都是同阴阳','七杀和正官都是异阴阳'],'七杀同阴阳，正官异阴阳。'));
-  qs.push(J('shishen_yinyang','j2','正印是生我异阴阳。',true,null,null,'正印生我异阴阳。'));
-  qs.push(J('shishen_yinyang','j3','劫财是同我同阴阳。',false,'劫财是同我异阴阳，比肩才是同阴阳。',['劫财是同我异阴阳，比肩才是同阴阳','劫财是同我同阴阳，比肩是异阴阳','劫财和比肩都是同阴阳','劫财和比肩都是异阴阳'],'比肩同阴阳，劫财异阴阳。'));
-  return qs;}},
-
-{id:'shishen_quick',cat:'1.2',title:'十神速查',
- teach:{c:'给定日主和目标干，三步推十神：定五行关系→定阴阳同异→查表得十神。',m:'步骤口诀：先看生克定五类，再看阴阳定偏正，比劫单独记。',d:'例：日主甲（阳木），目标庚（阳金）。金克木，克我者官杀；阳见阳同阴阳，为七杀。例：日主甲，目标丁（阴火）。木生火，我生者食伤；阳见异阴阳，为伤官。',w:'先定五类关系再定阴阳，顺序不能反。同我者同阴阳比肩、异阴阳劫财。'},
- build(){const qs=[];const ALL=Object.keys(TG);for(const d of ALL){for(const t of ALL){const g=tenGod(d,t);qs.push(C('shishen_quick',d+t,`以「${d}」为日主，「${t}」的十神是？`,g,SS,`${d}日主见${t}为${g}。`));}}return qs;}},
-
-{id:'liuchong',cat:'1.3',title:'六冲',
- teach:{c:'子午冲、丑未冲、寅申冲、卯酉冲、辰戌冲、巳亥冲。',m:'口诀：子午卯酉冲，寅申巳亥冲，辰戌丑未冲。相隔6位的地支相冲。',d:'地支顺序中相差6位的相冲。子1午7差6，丑2未8差6，以此类推。',w:'子丑是合不是冲，子午才是冲。寅亥是合，寅申才是冲。'},
- build(){const qs=[];const groups=REL['六冲'];const all=[];groups.forEach(g=>all.push(g.join('')));groups.forEach(g=>{const s=g.join('');qs.push(C('liuchong','p'+s,`下列哪一组是六冲？`,s,all,`六冲：${s}。`));qs.push(C('liuchong','r'+s,`「${s}」属于什么关系？`,'六冲',['六冲','六合','六害','三合'],`${s}属六冲。`));});
-  qs.push(J('liuchong','j1','子丑相冲。',false,'子丑相合，子午才相冲。',['子丑相合，子午才相冲','子丑相冲，子午相合','子丑既冲又合','子午相合'],'子丑合，子午冲。'));
-  qs.push(J('liuchong','j2','寅申相冲。',true,null,null,'寅申冲。'));
-  qs.push(J('liuchong','j3','卯酉相冲。',true,null,null,'卯酉冲。'));
-  qs.push(J('liuchong','j4','辰戌相合。',false,'辰戌相冲，辰酉才相合。',['辰戌相冲，辰酉才相合','辰戌相合，辰酉相冲','辰戌既冲又合','辰酉相冲'],'辰戌冲，辰酉合。'));
-  return qs;}},
-
-{id:'liuhe',cat:'1.3',title:'六合',
- teach:{c:'子丑合、寅亥合、卯戌合、辰酉合、巳申合、午未合。',m:'口诀：子丑寅亥卯戌辰酉巳申午未。合化：子丑合土、寅亥合木、卯戌合火、辰酉合金、巳申合水、午未合土。',d:'六合是两两相合，共六组。合化五行记不清时先记组合本身。',w:'子丑合，不是冲。寅亥合，寅巳才是害。'},
- build(){const qs=[];const groups=REL['六合'];const all=[];groups.forEach(g=>all.push(g.join('')));groups.forEach(g=>{const s=g.join('');qs.push(C('liuhe','p'+s,`下列哪一组是六合？`,s,all,`六合：${s}。`));qs.push(C('liuhe','r'+s,`「${s}」属于什么关系？`,'六合',['六冲','六合','六害','三合'],`${s}属六合。`));});
-  qs.push(J('liuhe','j1','子午相合。',false,'子午相冲，子丑才相合。',['子午相冲，子丑才相合','子午相合，子丑相冲','子午既冲又合','子丑相冲'],'子午冲，子丑合。'));
-  qs.push(J('liuhe','j2','寅亥相合。',true,null,null,'寅亥合。'));
-  qs.push(J('liuhe','j3','卯戌相合。',true,null,null,'卯戌合。'));
-  qs.push(J('liuhe','j4','辰酉相冲。',false,'辰酉相合，辰戌才相冲。',['辰酉相合，辰戌才相冲','辰酉相冲，辰戌相合','辰酉既冲又合','辰戌相合'],'辰酉合，辰戌冲。'));
-  return qs;}},
-
-{id:'liuhai',cat:'1.3',title:'六害',
- teach:{c:'子未害、丑午害、寅巳害、卯辰害、申亥害、酉戌害。',m:'口诀：子未丑午寅巳卯辰申亥酉戌。六害是六合的破坏者。',d:'六害共六组，两两相害。和六合对照记：合被破坏就是害。',w:'寅巳是害，不是合。寅亥才是合。'},
- build(){const qs=[];const groups=REL['六害'];const all=[];groups.forEach(g=>all.push(g.join('')));groups.forEach(g=>{const s=g.join('');qs.push(C('liuhai','p'+s,`下列哪一组是六害？`,s,all,`六害：${s}。`));qs.push(C('liuhai','r'+s,`「${s}」属于什么关系？`,'六害',['六冲','六合','六害','相刑'],`${s}属六害。`));});
-  qs.push(J('liuhai','j1','寅亥相害。',false,'寅亥相合，寅巳才相害。',['寅亥相合，寅巳才相害','寅亥相害，寅巳相合','寅亥既合又害','寅巳相合'],'寅亥合，寅巳害。'));
-  qs.push(J('liuhai','j2','子未相害。',true,null,null,'子未害。'));
-  qs.push(J('liuhai','j3','丑午相害。',true,null,null,'丑午害。'));
-  qs.push(J('liuhai','j4','卯辰相冲。',false,'卯辰相害，卯酉才相冲。',['卯辰相害，卯酉才相冲','卯辰相冲，卯酉相害','卯辰既冲又害','卯酉相害'],'卯辰害，卯酉冲。'));
-  return qs;}},
-
-{id:'sanhe',cat:'1.3',title:'三合',
- teach:{c:'申子辰合水局、亥卯未合木局、寅午戌合火局、巳酉丑合金局。',m:'口诀：申子辰水，亥卯未木，寅午戌火，巳酉丑金。中间那个是帝旺（子午卯酉）。',d:'三合局由三个地支组成，中间的地支是帝旺：水局子、木局卯、火局午、金局酉。',w:'寅午戌是火局，不是木局。亥卯未才是木局。'},
- build(){const qs=[];const groups=REL['三合'];const all=[];groups.forEach(g=>all.push(g.join('')));groups.forEach(g=>{const s=g.join('');qs.push(C('sanhe','p'+s,`下列哪一组是三合？`,s,all,`三合：${s}。`));qs.push(C('sanhe','r'+s,`「${s}」属于什么关系？`,'三合',['六冲','六合','三合','三会'],`${s}属三合。`));});
-  qs.push(J('sanhe','j1','寅午戌合木局。',false,'寅午戌合火局，亥卯未才合木局。',['寅午戌合火局，亥卯未才合木局','寅午戌合木局，亥卯未合火局','寅午戌和亥卯未都合木局','寅午戌和亥卯未都合火局'],'寅午戌火，亥卯未木。'));
-  qs.push(J('sanhe','j2','申子辰合水局。',true,null,null,'申子辰水局。'));
-  qs.push(J('sanhe','j3','巳酉丑合金局。',true,null,null,'巳酉丑金局。'));
-  qs.push(J('sanhe','j4','亥卯未合火局。',false,'亥卯未合木局，寅午戌才合火局。',['亥卯未合木局，寅午戌才合火局','亥卯未合火局，寅午戌合木局','亥卯未和寅午戌都合木局','亥卯未和寅午戌都合火局'],'亥卯未木，寅午戌火。'));
-  return qs;}},
-
-{id:'sanhui',cat:'1.3',title:'三会',
- teach:{c:'寅卯辰会东方木、巳午未会南方火、申酉戌会西方金、亥子丑会北方水。',m:'口诀：寅卯辰东方木，巳午未南方火，申酉戌西方金，亥子丑北方水。',d:'三会是方位之会，三个连续地支成一方。三会力量比三合更集中。',w:'三会是方位之会，不是三合。寅卯辰是木，不是火。'},
- build(){const qs=[];const groups=REL['三会'];const all=[];groups.forEach(g=>all.push(g.join('')));groups.forEach(g=>{const s=g.join('');qs.push(C('sanhui','p'+s,`下列哪一组是三会？`,s,all,`三会：${s}。`));qs.push(C('sanhui','r'+s,`「${s}」属于什么关系？`,'三会',['六冲','三合','三会','相刑'],`${s}属三会。`));});
-  qs.push(J('sanhui','j1','寅卯辰会南方火。',false,'寅卯辰会东方木，巳午未才会南方火。',['寅卯辰会东方木，巳午未才会南方火','寅卯辰会南方火，巳午未会东方木','寅卯辰和巳午未都会木','寅卯辰和巳午未都会火'],'寅卯辰东方木。'));
-  qs.push(J('sanhui','j2','巳午未会南方火。',true,null,null,'巳午未南方火。'));
-  qs.push(J('sanhui','j3','申酉戌会西方金。',true,null,null,'申酉戌西方金。'));
-  qs.push(J('sanhui','j4','亥子丑会东方木。',false,'亥子丑会北方水，寅卯辰才会东方木。',['亥子丑会北方水，寅卯辰才会东方木','亥子丑会东方木，寅卯辰会北方水','亥子丑和寅卯辰都会水','亥子丑和寅卯辰都会木'],'亥子丑北方水。'));
-  return qs;}},
-
-{id:'xiangxing',cat:'1.3',title:'相刑',
- teach:{c:'寅巳申三刑（无恩之刑）、丑戌未三刑（恃势之刑）、子卯相刑（无礼之刑）。',m:'口诀：寅巳申、丑戌未、子卯。三组三刑加一个子卯。',d:'相刑共三组：寅巳申、丑戌未、子卯。三刑是三个地支一组，子卯是两两相刑。',w:'子卯是刑不是合。寅巳申是刑，寅午戌才是合。'},
- build(){const qs=[];const groups=REL['相刑'];const all=[];groups.forEach(g=>all.push(g.join('')));groups.forEach(g=>{const s=g.join('');qs.push(C('xiangxing','p'+s,`下列哪一组是相刑？`,s,all,`相刑：${s}。`));qs.push(C('xiangxing','r'+s,`「${s}」属于什么关系？`,'相刑',['六冲','六合','三合','相刑'],`${s}属相刑。`));});
-  qs.push(J('xiangxing','j1','子卯相合。',false,'子卯相刑，不是合。',['子卯相刑，不是合','子卯相合，不是刑','子卯既合又刑','子卯是冲'],'子卯相刑。'));
-  qs.push(J('xiangxing','j2','寅巳申是三刑。',true,null,null,'寅巳申三刑。'));
-  qs.push(J('xiangxing','j3','丑戌未是三刑。',true,null,null,'丑戌未三刑。'));
-  qs.push(J('xiangxing','j4','寅午戌是三刑。',false,'寅午戌是三合火局，寅巳申才是三刑。',['寅午戌是三合火局，寅巳申才是三刑','寅午戌是三刑，寅巳申是三合','寅午戌和寅巳申都是三刑','寅午戌和寅巳申都是三合'],'寅午戌三合，寅巳申三刑。'));
-  return qs;}},
-
-{id:'zixing',cat:'1.3',title:'自刑',
- teach:{c:'辰辰自刑、午午自刑、酉酉自刑、亥亥自刑。',m:'口诀：辰午酉亥，见同支为自刑。',d:'自刑是同一个地支见两次。只有辰、午、酉、亥四个地支有自刑。',w:'子子不是自刑，子卯才是相刑。'},
- build(){const qs=[];const groups=REL['自刑'];const all=[];groups.forEach(g=>all.push(g.join('')));groups.forEach(g=>{const s=g.join('');qs.push(C('zixing','p'+s,`下列哪一组是自刑？`,s,all,`自刑：${s}。`));qs.push(C('zixing','r'+s,`「${s}」属于什么关系？`,'自刑',['六冲','六合','相刑','自刑'],`${s}属自刑。`));});
-  qs.push(J('zixing','j1','子子自刑。',false,'子子不是自刑，子卯才是相刑。',['子子不是自刑，子卯才是相刑','子子自刑，子卯相合','子子和子卯都是自刑','子子和子卯都是相刑'],'辰午酉亥自刑。'));
-  qs.push(J('zixing','j2','辰辰自刑。',true,null,null,'辰辰自刑。'));
-  qs.push(J('zixing','j3','午午自刑。',true,null,null,'午午自刑。'));
-  qs.push(J('zixing','j4','酉酉自刑。',true,null,null,'酉酉自刑。'));
-  qs.push(J('zixing','j5','亥亥自刑。',true,null,null,'亥亥自刑。'));
-  return qs;}}
+{id:'tg_yinyang',cat:'1.1',title:'天干阴阳',teach:{c:'甲丙戊庚壬为阳，乙丁己辛癸为阴。',m:'口诀：甲丙戊庚壬，阳刚；乙丁己辛癸，阴柔。',d:'十天干顺序：甲乙丙丁戊己庚辛壬癸。奇数位（1、3、5、7、9）是阳干，偶数位（2、4、6、8、10）是阴干。阳干主外放、主动、刚；阴干主内敛、被动、柔。',w:'甲是阳不是阴，乙是阴不是阳。天干阴阳和地支阴阳是两套体系，别混。'},build(){const qs=[];for(const g of Object.keys(TG)){qs.push(C('tg_yinyang',g,`「${g}」的阴阳属性是？`,TG[g].y,['阳','阴'],`${g}为${TG[g].y}干。`));}qs.push(J('tg_yinyang','j1','甲是阴木。',false,'甲是阳木，乙才是阴木。',['甲是阳木，乙才是阴木','甲是阴木，乙是阳木','甲属火，乙属木','甲属金，乙属水'],'甲为阳干属木。'));qs.push(J('tg_yinyang','j2','乙是阴木。',true,null,null,'乙为阴干属木。'));qs.push(J('tg_yinyang','j3','丙是阴火。',false,'丙是阳火，丁才是阴火。',['丙是阳火，丁才是阴火','丙是阴火，丁是阳火','丙属木，丁属火','丙属土，丁属金'],'丙为阳干属火。'));qs.push(J('tg_yinyang','j4','庚是阴金。',false,'庚是阳金，辛才是阴金。',['庚是阳金，辛才是阴金','庚是阴金，辛是阳金','庚属木，辛属火','庚属水，辛属土'],'庚为阳干属金。'));qs.push(J('tg_yinyang','j5','壬是阳水。',true,null,null,'壬为阳干属水。'));return qs;}},
+{id:'tg_wuxing',cat:'1.1',title:'天干五行',teach:{c:'甲乙木、丙丁火、戊己土、庚辛金、壬癸水。',m:'口诀：甲乙东方木，丙丁南方火，戊己中央土，庚辛西方金，壬癸北方水。',d:'每两个天干一组，按相生顺序排列：木→火→土→金→水→木。',w:'戊己是土不是金；庚辛是金不是水。'},build(){const qs=[];const W=['木','火','土','金','水'];for(const g of Object.keys(TG)){qs.push(C('tg_wuxing',g,`「${g}」的五行是？`,TG[g].w,W,`${g}属${TG[g].w}。`));}qs.push(J('tg_wuxing','j1','戊属金。',false,'戊属土，己也属土。',['戊属土，己也属土','戊属金，己属水','戊属木，己属火','戊属水，己属金'],'戊己都属土。'));qs.push(J('tg_wuxing','j2','庚属金。',true,null,null,'庚辛都属金。'));qs.push(J('tg_wuxing','j3','壬属木。',false,'壬属水，癸也属水。',['壬属水，癸也属水','壬属木，癸属火','壬属金，癸属土','壬属火，癸属木'],'壬癸都属水。'));qs.push(J('tg_wuxing','j4','丁属火。',true,null,null,'丙丁都属火。'));return qs;}},
+{id:'dz_yinyang',cat:'1.1',title:'地支阴阳',teach:{c:'子寅辰午申戌为阳，丑卯巳未酉亥为阴。',m:'口诀：子寅辰午申戌阳，丑卯巳未酉亥阴。',d:'地支顺序：子丑寅卯辰巳午未申酉戌亥。奇数位为阳支，偶数位为阴支。',w:'子为阳支，不是阴支。子中藏癸（阴干），但子本身是阳支。'},build(){const qs=[];for(const z of Object.keys(DZ)){qs.push(C('dz_yinyang',z,`「${z}」的阴阳属性是？`,DZ[z].y,['阳','阴'],`${z}为${DZ[z].y}支。`));}qs.push(J('dz_yinyang','j1','子是阴支。',false,'子是阳支，丑才是阴支。',['子是阳支，丑才是阴支','子是阴支，丑是阳支','子和丑都是阳支','子和丑都是阴支'],'子为阳支。'));qs.push(J('dz_yinyang','j2','午是阳支。',true,null,null,'午为阳支。'));qs.push(J('dz_yinyang','j3','卯是阳支。',false,'卯是阴支，寅才是阳支。',['卯是阴支，寅才是阳支','卯是阳支，寅是阴支','卯和寅都是阳支','卯和寅都是阴支'],'卯为阴支。'));qs.push(J('dz_yinyang','j4','亥是阴支。',true,null,null,'亥为阴支。'));return qs;}},
+{id:'dz_wuxing',cat:'1.1',title:'地支五行',teach:{c:'子水、丑土、寅木、卯木、辰土、巳火、午火、未土、申金、酉金、戌土、亥水。',m:'口诀：子水丑土寅卯木，辰土巳火午火土，未土申金酉金土，戌土亥水。',d:'四正方：子北水、卯东木、午南火、酉西金。四库土：辰戌丑未。四生方：寅申巳亥。',w:'辰戌丑未都属土。午属火不是土，未才属土。'},build(){const qs=[];const W=['木','火','土','金','水'];for(const z of Object.keys(DZ)){qs.push(C('dz_wuxing',z,`「${z}」的五行是？`,DZ[z].w,W,`${z}属${DZ[z].w}。`));}qs.push(J('dz_wuxing','j1','辰属土。',true,null,null,'辰戌丑未都属土。'));qs.push(J('dz_wuxing','j2','午属土。',false,'午属火，未才属土。',['午属火，未才属土','午属土，未属火','午和未都属火','午和未都属土'],'午火未土。'));qs.push(J('dz_wuxing','j3','申属金。',true,null,null,'申酉都属金。'));qs.push(J('dz_wuxing','j4','亥属火。',false,'亥属水，巳才属火。',['亥属水，巳才属火','亥属火，巳属水','亥和巳都属水','亥和巳都属火'],'亥水巳火。'));return qs;}},
+{id:'dz_shengxiao',cat:'1.1',title:'地支配生肖',teach:{c:'子鼠、丑牛、寅虎、卯兔、辰龙、巳蛇、午马、未羊、申猴、酉鸡、戌狗、亥猪。',m:'口诀：子鼠丑牛寅虎卯兔，辰龙巳蛇午马未羊，申猴酉鸡戌狗亥猪。',d:'按地支顺序背生肖，正反都要熟。',w:'辰是龙不是蛇，巳是蛇不是龙。'},build(){const qs=[];for(const z of Object.keys(DZ)){qs.push(C('dz_shengxiao',z,`「${z}」对应的生肖是？`,DZ[z].z,Object.values(DZ).map(v=>v.z),`${z}对应${DZ[z].z}。`));qs.push(C('dz_shengxiao','rev'+DZ[z].z,`生肖「${DZ[z].z}」对应的地支是？`,z,Object.keys(DZ),`${DZ[z].z}对应${z}。`));}qs.push(J('dz_shengxiao','j1','辰对应蛇。',false,'辰对应龙，巳才对应蛇。',['辰对应龙，巳才对应蛇','辰对应蛇，巳对应龙','辰和巳都对应龙','辰和巳都对应蛇'],'辰龙巳蛇。'));qs.push(J('dz_shengxiao','j2','午对应马。',true,null,null,'午马。'));qs.push(J('dz_shengxiao','j3','酉对应鸡。',true,null,null,'酉鸡。'));qs.push(J('dz_shengxiao','j4','亥对应狗。',false,'亥对应猪，戌才对应狗。',['亥对应猪，戌才对应狗','亥对应狗，戌对应猪','亥和戌都对应猪','亥和戌都对应狗'],'亥猪戌狗。'));return qs;}},
+{id:'dz_shichen',cat:'1.1',title:'地支配时辰',teach:{c:'子时23-1，丑时1-3，寅时3-5，卯时5-7，辰时7-9，巳时9-11，午时11-13，未时13-15，申时15-17，酉时17-19，戌时19-21，亥时21-23。',m:'口诀：子时跨午夜，每个时辰两小时，依次23、1、3、5、7、9、11、13、15、17、19、21点起。',d:'子时是23点到次日1点，跨午夜。其余每两小时一个时辰。',w:'子时是23-1点，不是0-2点。'},build(){const qs=[];for(const z of Object.keys(DZ)){qs.push(C('dz_shichen',z,`「${z}」对应的时辰区间是？`,DZ[z].h,Object.values(DZ).map(v=>v.h),`${z}时：${DZ[z].h}点。`));qs.push(C('dz_shichen','rev'+DZ[z].h,`时辰「${DZ[z].h}点」对应的地支是？`,z,Object.keys(DZ),`${DZ[z].h}点为${z}时。`));}qs.push(J('dz_shichen','j1','子时是0-2点。',false,'子时是23-1点，跨午夜。',['子时是23-1点，跨午夜','子时是0-2点','子时是22-24点','子时是1-3点'],'子时23-1点。'));qs.push(J('dz_shichen','j2','午时是11-13点。',true,null,null,'午时11-13点。'));qs.push(J('dz_shichen','j3','卯时是5-7点。',true,null,null,'卯时5-7点。'));qs.push(J('dz_shichen','j4','亥时是19-21点。',false,'亥时是21-23点，戌时才19-21点。',['亥时是21-23点，戌时才19-21点','亥时是19-21点，戌时21-23点','亥时和戌时都是19-21点','亥时和戌时都是21-23点'],'亥时21-23，戌时19-21。'));return qs;}},
+{id:'dz_fangwei',cat:'1.1',title:'地支方位与季节',teach:{c:'方位：子北、丑寅东北、卯东、辰巳东南、午南、未申西南、酉西、戌亥西北。季节：寅卯辰春、巳午未夏、申酉戌秋、亥子丑冬。',m:'口诀：寅卯辰春东方木，巳午未夏南方火，申酉戌秋西方金，亥子丑冬北方水。',d:'季节按三会局分组，每组三个连续地支。方位按顺时针。',w:'辰是春不是夏。寅卯辰是春。'},build(){const qs=[];const D=['北','东北','东','东南','南','西南','西','西北'];const S=['春','夏','秋','冬'];for(const z of Object.keys(DZ)){qs.push(C('dz_fangwei','d'+z,`「${z}」的方位是？`,DZ[z].d,D,`${z}：方位${DZ[z].d}，季节${DZ[z].s}。`));qs.push(C('dz_fangwei','s'+z,`「${z}」的季节是？`,DZ[z].s,S,`${z}属${DZ[z].s}季。`));}qs.push(J('dz_fangwei','j1','辰属夏季。',false,'辰属春季，寅卯辰为春。',['辰属春季，寅卯辰为春','辰属夏季，巳午未为夏','辰属秋季，申酉戌为秋','辰属冬季，亥子丑为冬'],'寅卯辰春。'));qs.push(J('dz_fangwei','j2','午的方位是南。',true,null,null,'午为南。'));qs.push(J('dz_fangwei','j3','寅卯辰属春。',true,null,null,'寅卯辰春。'));qs.push(J('dz_fangwei','j4','亥子丑属秋。',false,'亥子丑属冬，申酉戌才属秋。',['亥子丑属冬，申酉戌才属秋','亥子丑属秋，申酉戌属冬','亥子丑和申酉戌都属秋','亥子丑和申酉戌都属冬'],'亥子丑冬。'));return qs;}},
+{id:'ganzhi_tiyong',cat:'1.1',title:'干支体用区分',teach:{c:'天干主外显、主动、表象；地支主根基、主静、实质。',m:'记忆：天干像树冠，地支像树根。天干是表现出来的，地支是底下的根基。',d:'看外在表现看天干，看根基厚薄看地支。天干透出的十神是显性的，地支藏干是隐性的。',w:'不是谁更重要，是两层信息要合看。'},build(){const qs=[];qs.push(C('ganzhi_tiyong','c1','天干主要代表什么？','外显、主动、表象',['外显、主动、表象','根基、主静、实质','藏干、隐性信息','地支的补充'],'天干主外显。'));qs.push(C('ganzhi_tiyong','c2','地支主要代表什么？','根基、主静、实质',['外显、主动、表象','根基、主静、实质','天干的补充','只代表时间'],'地支主根基。'));qs.push(C('ganzhi_tiyong','c3','天干透出的十神属于哪一层？','显性',['显性','隐性','两者都是','两者都不是'],'天干透出为显性。'));qs.push(C('ganzhi_tiyong','c4','地支藏干的十神属于哪一层？','隐性',['显性','隐性','两者都是','两者都不是'],'地支藏干为隐性。'));qs.push(J('ganzhi_tiyong','j1','天干比地支更重要。',false,'体用是两层信息，要合看，不分谁更重要。',['体用是两层信息，要合看，不分谁更重要','天干确实比地支重要','地支确实比天干重要','天干地支只看一个就行'],'体用合看。'));qs.push(J('ganzhi_tiyong','j2','天干主外显，地支主根基。',true,null,null,'天干外显，地支根基。'));qs.push(J('ganzhi_tiyong','j3','看一个人的外在表现主要看地支。',false,'外在表现主要看天干，根基厚薄看地支。',['外在表现主要看天干，根基厚薄看地支','外在表现主要看地支，根基看天干','外在表现和根基都只看天干','外在表现和根基都只看地支'],'天干外显。'));return qs;}},
+{id:'canggan_benqi',cat:'1.2',title:'藏干本气',teach:{c:'子癸、丑己、寅甲、卯乙、辰戊、巳丙、午丁、未己、申庚、酉辛、戌戊、亥壬。',m:'口诀：子癸丑己寅甲卯乙，辰戊巳丙午丁未己，申庚酉辛戌戊亥壬。',d:'本气是该地支的主气，通常与地支五行同。四正本气单一，四库和四生藏干多。',w:'午本气是丁不是丙，巳本气是丙不是丁。子本气是癸不是壬。'},build(){const qs=[];const ALL=Object.keys(TG);for(const z of Object.keys(HIDDEN)){qs.push(C('canggan_benqi',z,`「${z}」的本气藏干是？`,HIDDEN[z][0],ALL,`${z}藏干：${HIDDEN[z].join('、')}；本气${HIDDEN[z][0]}。`));}qs.push(J('canggan_benqi','j1','午的本气是丙。',false,'午的本气是丁，巳的本气才是丙。',['午的本气是丁，巳的本气才是丙','午的本气是丙，巳的本气是丁','午和巳的本气都是丙','午和巳的本气都是丁'],'午丁巳丙。'));qs.push(J('canggan_benqi','j2','子的本气是癸。',true,null,null,'子藏癸。'));qs.push(J('canggan_benqi','j3','寅的本气是甲。',true,null,null,'寅藏甲丙戊。'));qs.push(J('canggan_benqi','j4','酉的本气是庚。',false,'酉的本气是辛，申的本气才是庚。',['酉的本气是辛，申的本气才是庚','酉的本气是庚，申的本气是辛','酉和申的本气都是庚','酉和申的本气都是辛'],'酉辛申庚。'));return qs;}},
+{id:'canggan_zhongyu',cat:'1.2',title:'藏干中气余气',teach:{c:'丑藏己癸辛、寅藏甲丙戊、辰藏戊乙癸、巳藏丙戊庚、午藏丁己、未藏己丁乙、申藏庚壬戊、戌藏戊辛丁、亥藏壬甲。',m:'口诀：寅申巳亥藏三干，辰戌丑未藏三干，子卯酉藏一干，午藏两干。',d:'中气是第二个藏干，余气是第三个。四正只藏本气，午藏本气+中气。四生和四库藏三干。',w:'午藏丁己两干，不是三干。子只藏癸一干。'},build(){const qs=[];const ALL=Object.keys(TG);for(const z of Object.keys(HIDDEN)){if(HIDDEN[z].length>1){qs.push(C('canggan_zhongyu','m'+z,`「${z}」的中气藏干是？`,HIDDEN[z][1],ALL,`${z}藏干：${HIDDEN[z].join('、')}。`));}}for(const z of Object.keys(HIDDEN)){const s=HIDDEN[z].join('、');qs.push(C('canggan_zhongyu','a'+z,`「${z}」的全部藏干是？`,s,Object.values(HIDDEN).map(h=>h.join('、')),`${z}藏干：${s}。`));}qs.push(J('canggan_zhongyu','j1','午藏三干。',false,'午藏丁、己两干，不是三干。',['午藏丁、己两干，不是三干','午藏三干','午只藏丁一干','午只藏己一干'],'午藏丁己。'));qs.push(J('canggan_zhongyu','j2','子只藏癸一干。',true,null,null,'子藏癸。'));qs.push(J('canggan_zhongyu','j3','寅藏甲、丙、戊三干。',true,null,null,'寅藏甲丙戊。'));qs.push(J('canggan_zhongyu','j4','辰藏戊、乙两干。',false,'辰藏戊、乙、癸三干。',['辰藏戊、乙、癸三干','辰藏戊、乙两干','辰只藏戊一干','辰藏戊、癸两干'],'辰藏戊乙癸。'));return qs;}},
+{id:'shishen_rule',cat:'1.2',title:'十神五类关系',teach:{c:'同我比劫、我生食伤、生我印、克我官杀、我克财。',m:'口诀：同我比劫，我生食伤，生我印星，克我官杀，我克财星。',d:'以日干为"我"。比劫=同辈；食伤=才华表达子女；财=财富父亲男命妻；官杀=事业压力女命夫；印=庇护学习母亲。',w:'克我的是官杀，不是我克；我克的是财。方向别反。'},build(){const qs=[];qs.push(C('shishen_rule','c1','同我者是什么？','比劫',['比劫','食伤','财','官杀'],'同我者比劫。'));qs.push(C('shishen_rule','c2','我生者是什么？','食伤',['比劫','食伤','财','官杀'],'我生者食伤。'));qs.push(C('shishen_rule','c3','生我者是什么？','印',['比劫','食伤','印','官杀'],'生我者印。'));qs.push(C('shishen_rule','c4','克我者是什么？','官杀',['比劫','食伤','财','官杀'],'克我者官杀。'));qs.push(C('shishen_rule','c5','我克者是什么？','财',['比劫','食伤','财','印'],'我克者财。'));qs.push(J('shishen_rule','j1','克我者是财。',false,'克我者是官杀，我克者才是财。',['克我者是官杀，我克者才是财','克我者是财，我克者是官杀','克我者和财是一回事','我克者是官杀'],'克我官杀。'));qs.push(J('shishen_rule','j2','生我者是印。',true,null,null,'生我者印。'));qs.push(J('shishen_rule','j3','我生者是印。',false,'我生者是食伤，生我者才是印。',['我生者是食伤，生我者才是印','我生者是印，生我者是食伤','我生者和印是一回事','生我者是食伤'],'我生食伤。'));return qs;}},
+{id:'shishen_yinyang',cat:'1.2',title:'十神阴阳细分',teach:{c:'同阴阳为偏（食神、偏财、七杀、偏印），异阴阳为正（伤官、正财、正官、正印）；比劫特殊：同阴阳比肩，异阴阳劫财。',m:'口诀：同阴阳偏，异阴阳正；比劫另算，同比劫异。',d:'五类关系定好后，再看日干与目标干的阴阳同异。',w:'七杀是克我同阴阳，正官是克我异阴阳。'},build(){const qs=[];qs.push(C('shishen_yinyang','c1','我生同阴阳是什么？','食神',['食神','伤官','偏财','正财'],'我生同阴阳食神。'));qs.push(C('shishen_yinyang','c2','我生异阴阳是什么？','伤官',['食神','伤官','偏财','正财'],'我生异阴阳伤官。'));qs.push(C('shishen_yinyang','c3','克我同阴阳是什么？','七杀',['七杀','正官','偏印','正印'],'克我同阴阳七杀。'));qs.push(C('shishen_yinyang','c4','克我异阴阳是什么？','正官',['七杀','正官','偏印','正印'],'克我异阴阳正官。'));qs.push(C('shishen_yinyang','c5','生我同阴阳是什么？','偏印',['偏印','正印','食神','伤官'],'生我同阴阳偏印。'));qs.push(C('shishen_yinyang','c6','我克同阴阳是什么？','偏财',['偏财','正财','七杀','正官'],'我克同阴阳偏财。'));qs.push(C('shishen_yinyang','c7','同我同阴阳是什么？','比肩',['比肩','劫财','食神','伤官'],'同我同阴阳比肩。'));qs.push(J('shishen_yinyang','j1','七杀是克我异阴阳。',false,'七杀是克我同阴阳，正官才是克我异阴阳。',['七杀是克我同阴阳，正官才是克我异阴阳','七杀是克我异阴阳，正官是同阴阳','七杀和正官都是同阴阳','七杀和正官都是异阴阳'],'七杀同阴阳。'));qs.push(J('shishen_yinyang','j2','正印是生我异阴阳。',true,null,null,'正印生我异阴阳。'));qs.push(J('shishen_yinyang','j3','劫财是同我同阴阳。',false,'劫财是同我异阴阳，比肩才是同阴阳。',['劫财是同我异阴阳，比肩才是同阴阳','劫财是同我同阴阳，比肩是异阴阳','劫财和比肩都是同阴阳','劫财和比肩都是异阴阳'],'比肩同阴阳。'));return qs;}},
+{id:'shishen_quick',cat:'1.2',title:'十神速查',teach:{c:'给定日主和目标干，三步推十神：定五行关系→定阴阳同异→查表得十神。',m:'步骤口诀：先看生克定五类，再看阴阳定偏正，比劫单独记。',d:'例：日主甲（阳木），目标庚（阳金）。金克木，克我者官杀；阳见阳同阴阳，为七杀。',w:'先定五类关系再定阴阳，顺序不能反。'},build(){const qs=[];const ALL=Object.keys(TG);for(const d of ALL){for(const t of ALL){const g=tenGod(d,t);qs.push(C('shishen_quick',d+t,`以「${d}」为日主，「${t}」的十神是？`,g,SS,`${d}日主见${t}为${g}。`));}}return qs;}},
+{id:'liuchong',cat:'1.3',title:'六冲',teach:{c:'子午冲、丑未冲、寅申冲、卯酉冲、辰戌冲、巳亥冲。',m:'口诀：子午卯酉冲，寅申巳亥冲，辰戌丑未冲。相隔6位的地支相冲。',d:'地支顺序中相差6位的相冲。',w:'子丑是合不是冲，子午才是冲。'},build(){const qs=[];const groups=REL['六冲'];const all=[];groups.forEach(g=>all.push(g.join('')));groups.forEach(g=>{const s=g.join('');qs.push(C('liuchong','p'+s,`下列哪一组是六冲？`,s,all,`六冲：${s}。`));qs.push(C('liuchong','r'+s,`「${s}」属于什么关系？`,'六冲',['六冲','六合','六害','三合'],`${s}属六冲。`));});qs.push(J('liuchong','j1','子丑相冲。',false,'子丑相合，子午才相冲。',['子丑相合，子午才相冲','子丑相冲，子午相合','子丑既冲又合','子午相合'],'子丑合，子午冲。'));qs.push(J('liuchong','j2','寅申相冲。',true,null,null,'寅申冲。'));qs.push(J('liuchong','j3','卯酉相冲。',true,null,null,'卯酉冲。'));qs.push(J('liuchong','j4','辰戌相合。',false,'辰戌相冲，辰酉才相合。',['辰戌相冲，辰酉才相合','辰戌相合，辰酉相冲','辰戌既冲又合','辰酉相冲'],'辰戌冲，辰酉合。'));return qs;}},
+{id:'liuhe',cat:'1.3',title:'六合',teach:{c:'子丑合、寅亥合、卯戌合、辰酉合、巳申合、午未合。',m:'口诀：子丑寅亥卯戌辰酉巳申午未。',d:'六合是两两相合，共六组。',w:'子丑合，不是冲。寅亥合，寅巳才是害。'},build(){const qs=[];const groups=REL['六合'];const all=[];groups.forEach(g=>all.push(g.join('')));groups.forEach(g=>{const s=g.join('');qs.push(C('liuhe','p'+s,`下列哪一组是六合？`,s,all,`六合：${s}。`));qs.push(C('liuhe','r'+s,`「${s}」属于什么关系？`,'六合',['六冲','六合','六害','三合'],`${s}属六合。`));});qs.push(J('liuhe','j1','子午相合。',false,'子午相冲，子丑才相合。',['子午相冲，子丑才相合','子午相合，子丑相冲','子午既冲又合','子丑相冲'],'子午冲，子丑合。'));qs.push(J('liuhe','j2','寅亥相合。',true,null,null,'寅亥合。'));qs.push(J('liuhe','j3','卯戌相合。',true,null,null,'卯戌合。'));qs.push(J('liuhe','j4','辰酉相冲。',false,'辰酉相合，辰戌才相冲。',['辰酉相合，辰戌才相冲','辰酉相冲，辰戌相合','辰酉既冲又合','辰戌相合'],'辰酉合，辰戌冲。'));return qs;}},
+{id:'liuhai',cat:'1.3',title:'六害',teach:{c:'子未害、丑午害、寅巳害、卯辰害、申亥害、酉戌害。',m:'口诀：子未丑午寅巳卯辰申亥酉戌。',d:'六害共六组，两两相害。',w:'寅巳是害，不是合。寅亥才是合。'},build(){const qs=[];const groups=REL['六害'];const all=[];groups.forEach(g=>all.push(g.join('')));groups.forEach(g=>{const s=g.join('');qs.push(C('liuhai','p'+s,`下列哪一组是六害？`,s,all,`六害：${s}。`));qs.push(C('liuhai','r'+s,`「${s}」属于什么关系？`,'六害',['六冲','六合','六害','相刑'],`${s}属六害。`));});qs.push(J('liuhai','j1','寅亥相害。',false,'寅亥相合，寅巳才相害。',['寅亥相合，寅巳才相害','寅亥相害，寅巳相合','寅亥既合又害','寅巳相合'],'寅亥合，寅巳害。'));qs.push(J('liuhai','j2','子未相害。',true,null,null,'子未害。'));qs.push(J('liuhai','j3','丑午相害。',true,null,null,'丑午害。'));qs.push(J('liuhai','j4','卯辰相冲。',false,'卯辰相害，卯酉才相冲。',['卯辰相害，卯酉才相冲','卯辰相冲，卯酉相害','卯辰既冲又害','卯酉相害'],'卯辰害，卯酉冲。'));return qs;}},
+{id:'sanhe',cat:'1.3',title:'三合',teach:{c:'申子辰合水局、亥卯未合木局、寅午戌合火局、巳酉丑合金局。',m:'口诀：申子辰水，亥卯未木，寅午戌火，巳酉丑金。',d:'三合局由三个地支组成，中间的地支是帝旺。',w:'寅午戌是火局，不是木局。'},build(){const qs=[];const groups=REL['三合'];const all=[];groups.forEach(g=>all.push(g.join('')));groups.forEach(g=>{const s=g.join('');qs.push(C('sanhe','p'+s,`下列哪一组是三合？`,s,all,`三合：${s}。`));qs.push(C('sanhe','r'+s,`「${s}」属于什么关系？`,'三合',['六冲','六合','三合','三会'],`${s}属三合。`));});qs.push(J('sanhe','j1','寅午戌合木局。',false,'寅午戌合火局，亥卯未才合木局。',['寅午戌合火局，亥卯未才合木局','寅午戌合木局，亥卯未合火局','寅午戌和亥卯未都合木局','寅午戌和亥卯未都合火局'],'寅午戌火，亥卯未木。'));qs.push(J('sanhe','j2','申子辰合水局。',true,null,null,'申子辰水局。'));qs.push(J('sanhe','j3','巳酉丑合金局。',true,null,null,'巳酉丑金局。'));qs.push(J('sanhe','j4','亥卯未合火局。',false,'亥卯未合木局，寅午戌才合火局。',['亥卯未合木局，寅午戌才合火局','亥卯未合火局，寅午戌合木局','亥卯未和寅午戌都合木局','亥卯未和寅午戌都合火局'],'亥卯未木，寅午戌火。'));return qs;}},
+{id:'sanhui',cat:'1.3',title:'三会',teach:{c:'寅卯辰会东方木、巳午未会南方火、申酉戌会西方金、亥子丑会北方水。',m:'口诀：寅卯辰东方木，巳午未南方火，申酉戌西方金，亥子丑北方水。',d:'三会是方位之会，三个连续地支成一方。',w:'寅卯辰是木，不是火。'},build(){const qs=[];const groups=REL['三会'];const all=[];groups.forEach(g=>all.push(g.join('')));groups.forEach(g=>{const s=g.join('');qs.push(C('sanhui','p'+s,`下列哪一组是三会？`,s,all,`三会：${s}。`));qs.push(C('sanhui','r'+s,`「${s}」属于什么关系？`,'三会',['六冲','三合','三会','相刑'],`${s}属三会。`));});qs.push(J('sanhui','j1','寅卯辰会南方火。',false,'寅卯辰会东方木，巳午未才会南方火。',['寅卯辰会东方木，巳午未才会南方火','寅卯辰会南方火，巳午未会东方木','寅卯辰和巳午未都会木','寅卯辰和巳午未都会火'],'寅卯辰东方木。'));qs.push(J('sanhui','j2','巳午未会南方火。',true,null,null,'巳午未南方火。'));qs.push(J('sanhui','j3','申酉戌会西方金。',true,null,null,'申酉戌西方金。'));qs.push(J('sanhui','j4','亥子丑会东方木。',false,'亥子丑会北方水，寅卯辰才会东方木。',['亥子丑会北方水，寅卯辰才会东方木','亥子丑会东方木，寅卯辰会北方水','亥子丑和寅卯辰都会水','亥子丑和寅卯辰都会木'],'亥子丑北方水。'));return qs;}},
+{id:'xiangxing',cat:'1.3',title:'相刑',teach:{c:'寅巳申三刑、丑戌未三刑、子卯相刑。',m:'口诀：寅巳申、丑戌未、子卯。',d:'相刑共三组：寅巳申、丑戌未、子卯。',w:'子卯是刑不是合。寅巳申是刑。'},build(){const qs=[];const groups=REL['相刑'];const all=[];groups.forEach(g=>all.push(g.join('')));groups.forEach(g=>{const s=g.join('');qs.push(C('xiangxing','p'+s,`下列哪一组是相刑？`,s,all,`相刑：${s}。`));qs.push(C('xiangxing','r'+s,`「${s}」属于什么关系？`,'相刑',['六冲','六合','三合','相刑'],`${s}属相刑。`));});qs.push(J('xiangxing','j1','子卯相合。',false,'子卯相刑，不是合。',['子卯相刑，不是合','子卯相合，不是刑','子卯既合又刑','子卯是冲'],'子卯相刑。'));qs.push(J('xiangxing','j2','寅巳申是三刑。',true,null,null,'寅巳申三刑。'));qs.push(J('xiangxing','j3','丑戌未是三刑。',true,null,null,'丑戌未三刑。'));qs.push(J('xiangxing','j4','寅午戌是三刑。',false,'寅午戌是三合火局，寅巳申才是三刑。',['寅午戌是三合火局，寅巳申才是三刑','寅午戌是三刑，寅巳申是三合','寅午戌和寅巳申都是三刑','寅午戌和寅巳申都是三合'],'寅午戌三合。'));return qs;}},
+{id:'zixing',cat:'1.3',title:'自刑',teach:{c:'辰辰自刑、午午自刑、酉酉自刑、亥亥自刑。',m:'口诀：辰午酉亥，见同支为自刑。',d:'自刑是同一个地支见两次。只有辰、午、酉、亥四个地支有自刑。',w:'子子不是自刑，子卯才是相刑。'},build(){const qs=[];const groups=REL['自刑'];const all=[];groups.forEach(g=>all.push(g.join('')));groups.forEach(g=>{const s=g.join('');qs.push(C('zixing','p'+s,`下列哪一组是自刑？`,s,all,`自刑：${s}。`));qs.push(C('zixing','r'+s,`「${s}」属于什么关系？`,'自刑',['六冲','六合','相刑','自刑'],`${s}属自刑。`));});qs.push(J('zixing','j1','子子自刑。',false,'子子不是自刑，子卯才是相刑。',['子子不是自刑，子卯才是相刑','子子自刑，子卯相合','子子和子卯都是自刑','子子和子卯都是相刑'],'辰午酉亥自刑。'));qs.push(J('zixing','j2','辰辰自刑。',true,null,null,'辰辰自刑。'));qs.push(J('zixing','j3','午午自刑。',true,null,null,'午午自刑。'));qs.push(J('zixing','j4','酉酉自刑。',true,null,null,'酉酉自刑。'));qs.push(J('zixing','j5','亥亥自刑。',true,null,null,'亥亥自刑。'));return qs;}}
 ];
+
+/* ================= 状态 ================= */
+const STORE_KEY='bazi_stage1_v2';
+let S={learned:[],wrong:{},stats:{},legacyWrong:[],score:0,combo:0,level:1};
+function loadState(){
+  try{const raw=localStorage.getItem(STORE_KEY);if(raw)Object.assign(S,JSON.parse(raw));}catch(e){}
+  try{
+    const old=JSON.parse(localStorage.getItem('bazi_symbol_game_v1')||'null');
+    if(old&&Array.isArray(old.wrong)&&old.wrong.length&&!S.legacyWrong.length){
+      S.legacyWrong=old.wrong.slice(-30);
+    }
+  }catch(e){}
+}
+function saveState(){
+  localStorage.setItem(STORE_KEY,JSON.stringify({
+    learned:S.learned,wrong:S.wrong,stats:S.stats,
+    legacyWrong:S.legacyWrong.slice(-30),score:S.score,combo:S.combo,level:S.level
+  }));
+}
+function isLearned(kid){return S.learned.includes(kid)}
+function toggleLearned(kid){
+  const i=S.learned.indexOf(kid);
+  if(i>=0)S.learned.splice(i,1);else S.learned.push(kid);
+  saveState();
+}
+function recordAnswer(q,correct,ctx){
+  if(!S.stats[q.id])S.stats[q.id]={right:0,wrong:0};
+  if(correct)S.stats[q.id].right++;else S.stats[q.id].wrong++;
+  if(!correct){
+    if(!S.wrong[q.id])S.wrong[q.id]={kid:q.kid,streak:0,wrongCount:0,addedAt:Date.now()};
+    S.wrong[q.id].streak=0;S.wrong[q.id].wrongCount++;
+  }else if(ctx==='exam'||ctx==='wrongexam'){
+    if(S.wrong[q.id]){
+      S.wrong[q.id].streak=(S.wrong[q.id].streak||0)+1;
+      if(S.wrong[q.id].streak>=3)delete S.wrong[q.id];
+    }
+  }
+  saveState();
+}
+
+/* ================= 题目池 ================= */
+const POOL_CACHE={};
+function getPool(kid){
+  if(!POOL_CACHE[kid]){
+    const k=K.find(x=>x.id===kid);
+    POOL_CACHE[kid]=k?k.build():[];
+  }
+  return POOL_CACHE[kid];
+}
+const QMAP={};
+K.forEach(k=>getPool(k.id).forEach(q=>{QMAP[q.id]=q}));
+
+/* ================= 视图状态 ================= */
+let VIEW={name:'teach',kid:null};
+let lessonQ=null;
+let exam=null;
+
+/* ================= 题目渲染 ================= */
+function renderQuestionCard(q,container,onDone){
+  container.innerHTML='';
+  const qEl=document.createElement('div');qEl.className='q';qEl.textContent=q.q;container.appendChild(qEl);
+  const optsEl=document.createElement('div');optsEl.className='opts';container.appendChild(optsEl);
+  const fbEl=document.createElement('div');fbEl.className='fb';container.appendChild(fbEl);
+  let finished=false;
+  function finish(correct){
+    if(finished)return;finished=true;
+    fbEl.className='fb '+(correct?'ok':'no');
+    fbEl.textContent=(correct?'答对。':'答错。')+(q.explain||'');
+    onDone(correct);
+  }
+  function getOpts(){
+    let opts=q.options;
+    if(opts.length>4){
+      const others=sample(opts.filter(x=>x!==q.ans),3);
+      opts=shuffle([q.ans,...others]);
+    }else opts=shuffle([...opts]);
+    return opts;
+  }
+  if(q.type==='choice'){
+    getOpts().forEach(o=>{
+      const b=document.createElement('button');b.className='opt';b.textContent=o;
+      b.onclick=()=>{
+        if(finished)return;
+        optsEl.querySelectorAll('.opt').forEach(x=>{x.disabled=true;if(x.textContent===q.ans)x.classList.add('ok')});
+        if(o===q.ans){b.classList.add('ok');finish(true)}
+        else{b.classList.add('no');finish(false)}
+      };
+      optsEl.appendChild(b);
+    });
+  }else{
+    ['对','错'].forEach(label=>{
+      const b=document.createElement('button');b.className='opt';b.textContent=label;
+      b.onclick=()=>{
+        if(finished)return;
+        const guess=label==='对';
+        const firstOk=guess===q.isTrue;
+        optsEl.querySelectorAll('.opt').forEach(x=>x.disabled=true);
+        if(firstOk&&q.isTrue){b.classList.add('ok');finish(true)}
+        else if(firstOk&&!q.isTrue){
+          optsEl.innerHTML='';
+          const tip=document.createElement('div');
+          tip.className='small';tip.style.gridColumn='1/-1';tip.textContent='判断正确。请选出正确说法：';
+          optsEl.appendChild(tip);
+          const corOpts=shuffle([...q.correctionOptions]);
+          corOpts.forEach(co=>{
+            const cb=document.createElement('button');cb.className='opt';cb.textContent=co;
+            cb.onclick=()=>{
+              if(finished)return;
+              optsEl.querySelectorAll('.opt').forEach(x=>x.disabled=true);
+              if(co===q.correction){cb.classList.add('ok');finish(true)}
+              else{
+                cb.classList.add('no');
+                optsEl.querySelectorAll('.opt').forEach(x=>{if(x.textContent===q.correction)x.classList.add('ok')});
+                finish(false);
+              }
+            };
+            optsEl.appendChild(cb);
+          });
+        }else{
+          b.classList.add('no');
+          if(q.isTrue)optsEl.querySelector('.opt')?.classList.add('ok');
+          finish(false);
+        }
+      };
+      optsEl.appendChild(b);
+    });
+  }
+}
+
+/* ================= 视图：教学列表 ================= */
+function renderTeachList(){
+  const main=document.getElementById('main');
+  main.innerHTML='<h2>第一阶 · 选择知识点学习</h2>';
+  const cats=['1.1','1.2','1.3'];
+  const names={'1.1':'1.1 阴阳五行与干支基础','1.2':'1.2 藏干与十神','1.3':'1.3 刑冲合害'};
+  cats.forEach(c=>{
+    const h=document.createElement('h2');h.textContent=names[c];main.appendChild(h);
+    K.filter(k=>k.cat===c).forEach(k=>{
+      const div=document.createElement('div');div.className='lesson';
+      const left=document.createElement('div');
+      left.innerHTML=`<div class="t">${k.title}${isLearned(k.id)?'<span class="learned">已学会</span>':''}</div><div class="m">题目池 ${getPool(k.id).length} 题</div>`;
+      const btn=document.createElement('button');btn.className='btn gh';btn.textContent='进入';
+      btn.onclick=()=>{VIEW={name:'lesson',kid:k.id};render()};
+      div.appendChild(left);div.appendChild(btn);main.appendChild(div);
+    });
+  });
+}
+
+/* ================= 视图：课程页 ================= */
+function renderLesson(){
+  const kid=VIEW.kid;
+  const k=K.find(x=>x.id===kid);
+  if(!k){VIEW={name:'teach',kid:null};render();return}
+  const main=document.getElementById('main');
+  main.innerHTML='';
+  const back=document.createElement('button');back.className='back';back.textContent='← 返回教学目录';
+  back.onclick=()=>{VIEW={name:'teach',kid:null};render()};main.appendChild(back);
+  const card=document.createElement('div');card.className='card';
+  card.innerHTML=`
+    <h3>${k.title} <span class="tag">${k.cat}</span></h3>
+    <p><b>结论：</b>${k.teach.c}</p>
+    <div class="mem"><b>口诀：</b>${k.teach.m}</div>
+    <p><b>展开：</b>${k.teach.d}</p>
+    <div class="warn"><b>易错点：</b>${k.teach.w}</div>
+  `;
+  main.appendChild(card);
+  const learnBtn=document.createElement('button');
+  learnBtn.className='btn '+(isLearned(kid)?'gh':'g');
+  learnBtn.style.width='100%';learnBtn.style.marginBottom='10px';
+  learnBtn.textContent=isLearned(kid)?'取消已学会':'我已学会，加入项目';
+  learnBtn.onclick=()=>{toggleLearned(kid);render()};
+  main.appendChild(learnBtn);
+
+  const prac=document.createElement('div');prac.className='card';
+  prac.innerHTML='<h3>练习（5题）</h3>';
+  main.appendChild(prac);
+
+  if(!lessonQ||lessonQ.kid!==kid){
+    const pool=getPool(kid);
+    const n=Math.min(5,pool.length);
+    lessonQ={kid,qs:shuffle([...pool]).slice(0,n),idx:0,correct:0,done:false};
+  }
+  if(lessonQ.done){
+    prac.innerHTML+=`<p class="small">练习完成：答对 ${lessonQ.correct}/${lessonQ.qs.length}。</p>`;
+    const again=document.createElement('button');again.className='btn gh';again.textContent='重新抽 5 题';
+    again.onclick=()=>{lessonQ=null;render()};prac.appendChild(again);
+    return;
+  }
+  const q=lessonQ.qs[lessonQ.idx];
+  const bar=document.createElement('div');bar.className='examBar';
+  bar.innerHTML=`<span>第 ${lessonQ.idx+1}/${lessonQ.qs.length} 题</span><span>已答对 ${lessonQ.correct}</span>`;
+  prac.appendChild(bar);
+  const box=document.createElement('div');prac.appendChild(box);
+  renderQuestionCard(q,box,(correct)=>{
+    recordAnswer(q,correct,'practice');
+    lessonQ.correct+=correct?1:0;
+    const nextBtn=document.createElement('button');
+    nextBtn.className='btn';nextBtn.style.width='100%';nextBtn.style.marginTop='10px';
+    nextBtn.textContent=lessonQ.idx+1>=lessonQ.qs.length?'完成练习':'下一题';
+    nextBtn.onclick=()=>{
+      lessonQ.idx++;
+      if(lessonQ.idx>=lessonQ.qs.length)lessonQ.done=true;
+      render();
+    };
+    box.appendChild(nextBtn);
+  });
+}
+
+/* ================= 视图：项目页 ================= */
+function renderProject(){
+  const main=document.getElementById('main');
+  main.innerHTML='<h2>我的项目</h2>';
+  if(S.learned.length===0){
+    main.innerHTML+='<div class="card"><p class="small">还没有已学会的知识点。去教学页点“我已学会”加入。</p></div>';
+    return;
+  }
+  const info=document.createElement('div');info.className='card';
+  const total=S.learned.reduce((s,kid)=>s+getPool(kid).length,0);
+  info.innerHTML=`<p class="small">已学会 ${S.learned.length} 个知识点，题目池共 ${total} 题。考试时每个知识点最多抽 3 题，一轮不重复。</p>`;
+  main.appendChild(info);
+  S.learned.forEach(kid=>{
+    const k=K.find(x=>x.id===kid);if(!k)return;
+    const div=document.createElement('div');div.className='lesson';
+    const left=document.createElement('div');
+    left.innerHTML=`<div class="t">${k.title}</div><div class="m">${k.cat} · ${getPool(kid).length} 题</div>`;
+    const rm=document.createElement('button');rm.className='btn r';rm.textContent='移除';
+    rm.onclick=()=>{toggleLearned(kid);render()};
+    div.appendChild(left);div.appendChild(rm);main.appendChild(div);
+  });
+  const start=document.createElement('button');
+  start.className='btn';start.style.width='100%';start.style.marginTop='12px';
+  start.textContent='开始考试';
+  start.onclick=()=>startExam('project');
+  main.appendChild(start);
+}
+
+/* ================= 视图：错题本 ================= */
+function renderWrong(){
+  const main=document.getElementById('main');
+  main.innerHTML='<h2>错题本</h2>';
+  const ids=Object.keys(S.wrong);
+  if(ids.length===0&&S.legacyWrong.length===0){
+    main.innerHTML+='<div class="card"><p class="small">还没有错题。</p></div>';return;
+  }
+  if(ids.length>0){
+    const info=document.createElement('div');info.className='card';
+    info.innerHTML=`<p class="small">当前错题 ${ids.length} 题。考试中连续答对 3 次移出错题本；再答错则连对计数归零。</p>`;
+    main.appendChild(info);
+    const start=document.createElement('button');
+    start.className='btn';start.style.width='100%';start.style.marginBottom='10px';
+    start.textContent='错题考试';
+    start.onclick=()=>startExam('wrong');
+    main.appendChild(start);
+    ids.forEach(qid=>{
+      const q=QMAP[qid];if(!q)return;
+      const w=S.wrong[qid];
+      const card=document.createElement('div');card.className='card';
+      card.innerHTML=`<p><b>${q.q}</b></p><p class="small">正确答案：${q.type==='judge'?(q.isTrue?'对':'错'):q.ans}${q.type==='judge'&&!q.isTrue?'（'+q.correction+'）':''}</p><p class="small">连对：${w.streak||0}/3 · 答错次数：${w.wrongCount||0}</p><p class="small">${q.explain||''}</p>`;
+      main.appendChild(card);
+    });
+  }
+  if(S.legacyWrong.length>0){
+    const h=document.createElement('h2');h.textContent='旧版错题（只读）';main.appendChild(h);
+    S.legacyWrong.slice().reverse().forEach(w=>{
+      const card=document.createElement('div');card.className='card';
+      card.innerHTML=`<p class="small">${w.q||''}</p><p class="small">正确答案：${w.ans||''}</p><p class="small">${w.explain||''}</p>`;
+      main.appendChild(card);
+    });
+  }
+}
+
+/* ================= 考试抽题 ================= */
+function buildExam(kids,mode){
+  let candidates=[];
+  if(mode==='project'){
+    kids.forEach(kid=>getPool(kid).forEach(q=>candidates.push(q)));
+  }else{
+    Object.keys(S.wrong).forEach(qid=>{if(QMAP[qid])candidates.push(QMAP[qid])});
+  }
+  if(candidates.length===0)return [];
+  const byKid={};
+  candidates.forEach(q=>{if(!byKid[q.kid])byKid[q.kid]=[];byKid[q.kid].push(q)});
+  const selected=[];const selectedIds=new Set();
+  function pickFrom(list){
+    const pool=list.filter(q=>!selectedIds.has(q.id));
+    if(!pool.length)return null;
+    const wrongOnes=pool.filter(q=>S.wrong[q.id]);
+    const target=wrongOnes.length?wrongOnes:pool;
+    const q=pick(target);
+    selected.push(q);selectedIds.add(q.id);return q;
+  }
+  Object.keys(byKid).forEach(kid=>pickFrom(byKid[kid]));
+  const kidScore={};
+  Object.keys(byKid).forEach(kid=>{
+    let w=0,t=0;
+    byKid[kid].forEach(q=>{const s=S.stats[q.id];if(s){w+=s.wrong;t+=s.right+s.wrong}});
+    kidScore[kid]=t>0?w/t:0.5;
+  });
+  const kidOrder=Object.keys(byKid).sort((a,b)=>kidScore[b]-kidScore[a]);
+  for(let round=0;round<2;round++){
+    for(const kid of kidOrder){
+      const cur=selected.filter(q=>q.kid===kid).length;
+      if(cur>=3)continue;
+      pickFrom(byKid[kid]);
+    }
+  }
+  shuffle(selected);
+  return selected;
+}
+function startExam(mode){
+  let kids=null;
+  if(mode==='project'){
+    kids=S.learned.filter(k=>getPool(k).length>0);
+    if(kids.length===0){alert('还没有已学会的内容');return}
+  }else{
+    if(Object.keys(S.wrong).length===0){alert('错题本为空');return}
+  }
+  const qs=buildExam(kids,mode);
+  if(qs.length===0){alert('题目不足');return}
+  exam={mode,qs,idx:0,correct:0,answers:[],done:false};
+  VIEW={name:'exam',kid:null};
+  render();
+}
+
+/* ================= 视图：考试 ================= */
+function renderExam(){
+  const main=document.getElementById('main');
+  main.innerHTML='';
+  if(!exam)return;
+  if(exam.done){
+    const rate=Math.round(exam.correct/exam.qs.length*100);
+    const card=document.createElement('div');card.className='card';
+    card.innerHTML=`<h3>考试完成</h3><p>答对 ${exam.correct}/${exam.qs.length}（${rate}%）。</p>`;
+    main.appendChild(card);
+    exam.answers.forEach((a,i)=>{
+      const q=a.q;
+      const c=document.createElement('div');c.className='card';
+      c.innerHTML=`<p class="small">第 ${i+1} 题 ${a.correct?'✅':'❌'}</p><p><b>${q.q}</b></p><p class="small">正确答案：${q.type==='judge'?(q.isTrue?'对':'错'):q.ans}${q.type==='judge'&&!q.isTrue?'（'+q.correction+'）':''}</p><p class="small">${q.explain||''}</p>`;
+      main.appendChild(c);
+    });
+    const back=document.createElement('button');back.className='btn';back.style.width='100%';back.style.marginTop='10px';
+    back.textContent=exam.mode==='wrong'?'返回错题本':'返回项目';
+    back.onclick=()=>{exam=null;VIEW={name:exam?'':'project',kid:null};VIEW={name:document.querySelector('nav button.on')?.dataset.tab==='wrong'?'wrong':'project',kid:null};render()};
+    main.appendChild(back);
+    return;
+  }
+  const q=exam.qs[exam.idx];
+  const bar=document.createElement('div');bar.className='examBar';
+  bar.innerHTML=`<span>第 ${exam.idx+1}/${exam.qs.length} 题</span><span>已答对 ${exam.correct}</span>`;
+  main.appendChild(bar);
+  const box=document.createElement('div');box.className='card';main.appendChild(box);
+  renderQuestionCard(q,box,(correct)=>{
+    recordAnswer(q,correct,exam.mode==='wrong'?'wrongexam':'exam');
+    exam.correct+=correct?1:0;
+    exam.answers.push({q,correct});
+    const nextBtn=document.createElement('button');
+    nextBtn.className='btn';nextBtn.style.width='100%';nextBtn.style.marginTop='10px';
+    nextBtn.textContent=exam.idx+1>=exam.qs.length?'查看结果':'下一题';
+    nextBtn.onclick=()=>{
+      exam.idx++;
+      if(exam.idx>=exam.qs.length)exam.done=true;
+      render();
+    };
+    box.appendChild(nextBtn);
+  });
+}
+
+/* ================= 导航与渲染 ================= */
+function render(){
+  document.querySelectorAll('nav button').forEach(b=>{
+    b.classList.toggle('on',VIEW.name==='teach'&&b.dataset.tab==='teach'||VIEW.name==='project'&&b.dataset.tab==='project'||VIEW.name==='wrong'&&b.dataset.tab==='wrong');
+  });
+  const st=document.getElementById('hStat');
+  st.textContent=`已学会 ${S.learned.length}/${K.length}`;
+  if(VIEW.name==='teach'){renderTeachList();return}
+  if(VIEW.name==='lesson'){renderLesson();return}
+  if(VIEW.name==='project'){renderProject();return}
+  if(VIEW.name==='wrong'){renderWrong();return}
+  if(VIEW.name==='exam'){renderExam();return}
+}
+document.querySelectorAll('nav button').forEach(b=>{
+  b.addEventListener('click',()=>{
+    exam=null;lessonQ=null;
+    if(b.dataset.tab==='teach')VIEW={name:'teach',kid:null};
+    if(b.dataset.tab==='project')VIEW={name:'project',kid:null};
+    if(b.dataset.tab==='wrong')VIEW={name:'wrong',kid:null};
+    render();
+  });
+});
+
+/* ================= 初始化 ================= */
+loadState();
+render();
 </script>
 </body>
 </html>
